@@ -1,0 +1,53 @@
+source:
+  source_id: loader
+  source_mask: 1
+  # Generate with:
+  # build/sfm_mapping/export_observations_from_bag --config sfm_mapping/config/sfm_mapping.yaml --target_metadata /path/to/metadata.json --output ...
+  observations_path: /tmp/multi_source_fusion/loader/observations.bin
+  # Optional when top-level sources[] is not used.
+  observation_export_report: /tmp/multi_source_fusion/loader/observation_export_report.json
+
+change:
+  added_pcd: /tmp/multi_source_fusion/loader/added_points.pcd
+  removed_pcd: /tmp/multi_source_fusion/loader/removed_points.pcd
+  summary_json: /tmp/multi_source_fusion/loader/summary.json
+
+map:
+  metadata_path: /home/hx/vdb_database/car_global/versions/v000001_initial/metadata.json
+
+fusion_task:
+  T_start: 0.0
+  T_end: 600.0
+  time_reference: T_end
+
+time_alignment:
+  alignment_id: pile3_2_global_task_time_v1
+  mode: global_source_offset
+  out_of_window_policy: error
+
+# The metadata builder uses all source reports to validate that the shared
+# fusion window can contain every source after source-level offsets are applied.
+# t_aligned = fusion_task.T_start + task_start_offset_seconds + (t_raw - raw_effective_start)
+sources:
+  - source_id: loader
+    observation_export_report: /tmp/multi_source_fusion/loader/observation_export_report.json
+    task_start_offset_seconds: 0.0
+  - source_id: truck
+    observation_export_report: /tmp/multi_source_fusion/truck/observation_export_report.json
+    task_start_offset_seconds: 0.0
+
+confidence:
+  lambda_time: 60.0
+  lambda_distance: 30.0
+  support_cell_size: 0.50
+  height_axis: z
+  removed_support_aggregation: max
+  missing_removed_support_policy: error
+  missing_added_observation_policy: error
+
+outputs:
+  # bin writes a small metadata JSON plus <stem>.records.bin for streaming fusion.
+  # json/jsonl are kept for small debug data only.
+  metadata_record_format: bin
+  added_metadata: /tmp/multi_source_fusion/loader/loader_added_metadata.json
+  removed_metadata: /tmp/multi_source_fusion/loader/loader_removed_metadata.json

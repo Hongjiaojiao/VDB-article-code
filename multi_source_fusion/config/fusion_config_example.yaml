@@ -1,0 +1,49 @@
+map:
+  map_id: car_global
+  target_version_id: v000001_initial
+  version_dir: /home/hx/vdb_database/car_global/versions/v000001_initial
+  metadata_path: /home/hx/vdb_database/car_global/versions/v000001_initial/metadata.json
+  manifest_path: /home/hx/vdb_database/car_global/versions/v000001_initial/manifest.json
+
+fusion_task:
+  task_id: multi_source_same_time_same_area_pile3
+  roi_id: pile3
+  T_start: 0.0
+  T_end: 600.0
+  time_reference: T_end
+
+sources:
+  - source_id: loader
+    source_mask: 1
+    added_pcd: /tmp/multi_source_fusion/loader/added_points.pcd
+    added_metadata: /tmp/multi_source_fusion/loader/loader_added_metadata.json
+    removed_pcd: /tmp/multi_source_fusion/loader/removed_points.pcd
+    removed_metadata: /tmp/multi_source_fusion/loader/loader_removed_metadata.json
+  - source_id: truck
+    source_mask: 2
+    added_pcd: /tmp/multi_source_fusion/truck/added_points.pcd
+    added_metadata: /tmp/multi_source_fusion/truck/truck_added_metadata.json
+    removed_pcd: /tmp/multi_source_fusion/truck/removed_points.pcd
+    removed_metadata: /tmp/multi_source_fusion/truck/truck_removed_metadata.json
+
+fusion_params:
+  confidence_mode: time_distance
+  tau_source_evidence: 0.10
+  tau_add: 0.50
+  tau_remove: 0.65
+  tau_conflict: 0.20
+  isolated_neighbor_threshold: 2
+  isolated_noise_policy: mark_only
+  missing_removed_support_policy: error
+  report_mode: summary
+
+update:
+  map_update_time_mode: now_or_after_last_update
+  map_update_time_delta_seconds: 0.001
+
+outputs:
+  fused_added_points: /tmp/multi_source_fusion/output/fused_added_points.pcd
+  fused_removed_points: /tmp/multi_source_fusion/output/fused_removed_points.pcd
+  fused_all_with_attr: /tmp/multi_source_fusion/output/fused_all_with_attr.pcd
+  conflict_voxels: /tmp/multi_source_fusion/output/conflict_voxels.pcd
+  fusion_report: /tmp/multi_source_fusion/output/fusion_report.json

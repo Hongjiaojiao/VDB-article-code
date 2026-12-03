@@ -1,0 +1,31 @@
+# 地图更新配置。体素大小、坐标原点、分块尺寸和 Grid 名称禁止在这里配置，
+# 它们统一从目标版本的 metadata.json / manifest.json 读取。
+map:
+  map_id: hmm1
+  version_id: v000001_initial
+
+database:
+  root_dir: /home/hx/vdb_database
+
+input:
+  # added 表示在更新时刻新增为有效状态的点。
+  added_points_path: /home/hx/vdb_database/add_expire_points/hmm/car_detection_restore_final_20260803/added_points.pcd
+  # removed 表示在更新时刻关闭 latest active 状态的点。
+  removed_points_path: /home/hx/vdb_database/add_expire_points/hmm/car_detection_restore_final_20260803/removed_points.pcd
+  # auto 按各输入文件扩展名选择 LAS/LAZ/PLY/PCD 读取器。
+  format: auto
+
+update:
+  # now 使用当前 Unix 时间；manual 使用下面的 update_time。
+  update_time_mode: now
+  update_time: 0.0
+  overwrite_original: true
+  backup_before_overwrite: true
+
+policy:
+  out_of_range_policy: ignore_and_report
+  removed_no_active_latest_policy: ignore_and_report
+  added_active_latest_exists_policy: ignore_and_report
+
+compression:
+  enable_attribute_compression: true

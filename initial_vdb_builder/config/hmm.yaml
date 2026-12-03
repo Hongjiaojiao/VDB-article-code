@@ -1,0 +1,45 @@
+# mine02_avia_mapping_optimized 点云的分块初始 VDB 构建配置。
+# 实测点数 173,201,348，XY 范围约 510 m x 816 m。
+# 100 m x 100 m 分块会生成 54 个有效 tile，兼顾 tile 数量和单块内存占用。
+map:
+  map_id: hmm1
+  version_id: v000001_initial
+
+input:
+  pointcloud_path: /home/hx/carla_bag/processed_maps/HMM/exp1/global_1_intensity.ply
+  format: auto
+
+output:
+  root_dir: /home/hx/vdb_database
+  storage_mode: tiled
+
+vdb:
+  voxel_size: 0.05
+  grid_name: points
+
+coordinate:
+  # index=(0,0,0) 的体素中心世界坐标。该点云格网相位实测为 0.025 m。
+  mode: openvdb_transform
+  origin_x: 0.025
+  origin_y: 0.025
+  origin_z: 0.025
+
+attributes:
+  time_begin_mode: build_start_time
+  time_end_mode: positive_infinity
+  rgb_default:
+    r: 255
+    g: 255
+    b: 255
+
+point_rule:
+  p_offset_x: 0.0
+  p_offset_y: 0.0
+  p_offset_z: 0.0
+  max_points_per_voxel: 1
+  duplicate_policy: merge_to_one_voxel
+  duplicate_rgb_policy: channel_mean
+
+tiling:
+  tile_size_x_meter: 100.0
+  tile_size_y_meter: 100.0

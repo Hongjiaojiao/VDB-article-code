@@ -1,0 +1,26 @@
+# mine02 初始地图的 pile2 变动检测更新。
+map:
+  map_id: mine02_avia_mapping_optimized
+  version_id: v000001_initial
+
+database:
+  root_dir: /home/hx/vdb_database
+
+input:
+  added_points_path: /home/hx/vdb_database/add_expire_points/pile2/added_points.pcd
+  removed_points_path: /home/hx/vdb_database/add_expire_points/pile2/removed_points.pcd
+  format: auto
+
+update:
+  update_time_mode: now
+  update_time: 0.0
+  overwrite_original: true
+  backup_before_overwrite: true
+
+policy:
+  out_of_range_policy: ignore_and_report
+  removed_no_active_latest_policy: ignore_and_report
+  added_active_latest_exists_policy: ignore_and_report
+
+compression:
+  enable_attribute_compression: true

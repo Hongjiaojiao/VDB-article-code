@@ -1,0 +1,56 @@
+map:
+  map_id: hmm1
+  version_id: v000001_initial
+
+database:
+  root_dir: /home/hx/vdb_database
+
+query:
+  # 支持 global、local_xy、tile_list、local_prior_map。
+  type: tile_list
+  # current_active: 筛选 time_end=+inf 的当前有效点。
+  # exact_timestamp: 筛选 time_begin <= query_time_timestamp < time_end。
+  time_mode: current_active
+  query_time_timestamp: 0
+
+local_xy:
+  min_x: -4100.0
+  max_x: -4000.0
+  min_y: -4100.0
+  max_y: -4000.0
+
+tile_list:
+  tiles:
+    - [-41, 38]
+    - [-40, 38]
+    - [-41, 39]
+    - [-40, 39]
+   # - [-39, 35]
+   # - [-39, 36]
+   # - [-38, 35]
+   # - [-38, 36]
+   # - [-39, 35]
+   # - [-39, 36]
+   # - [-38, 35]
+   # - [-38, 36]
+
+local_prior_map:
+  center_source: manual
+  center_x: -4050.0
+  center_y: -4050.0
+  center_z: 1035.0
+  frame_id: map
+  radius_meter: 100.0
+  # center_source: pose_json 时使用：
+  # pose_json_path: /home/hx/vdb_database/query_input/current_vehicle_pose.json
+
+output:
+  format: binary_ply
+  path: /home/hx/vdb_database/vdb_query_outputs/minescene/hmm1_pile3_4.ply
+  # false: 查询结果先缓存在内存中，再一次性写 PLY，适合小范围查询。
+  # true: 单遍扫描并按 leaf/batch 写 PLY，结束时回填点数，适合全局或超大结果导出。
+  # 该模式不保留全量结果，能显著降低导出大结果时的内存峰值。
+  streaming: false
+
+report:
+  path: /home/hx/vdb_database/vdb_query_outputs/minescene/hmm1_pile3_4.json

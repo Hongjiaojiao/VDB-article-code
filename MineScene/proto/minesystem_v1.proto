@@ -1,0 +1,131 @@
+syntax = "proto3";
+
+// 强制采用标准的 C++ 包名隔离
+package minesystem.v1;
+
+// 如果需要生成 Go 代码，预留包路径
+option go_package = "minesystem/api/v1";
+
+// ==========================================
+// 1. 公共数据结构抽象
+// ==========================================
+message BoundingBox {
+    double min_x = 1;
+    double min_y = 2;
+    double min_z = 3;
+    double max_x = 4;
+    double max_y = 5;
+    double max_z = 6;
+}
+
+// 定义一段三维数据的时空信息描述
+message SpatialMetadata {
+    string id = 1;              // Voxel ID / Chunk ID
+    BoundingBox bbox = 2;       // 涉及的三维空间包围盒
+    int64 start_timestamp = 3;  // 数据起始采集/生成时间 (Unix Epoch ms)
+    int64 end_timestamp = 4;    // 数据结束采集/生成时间
+    
+    enum PayloadFormat {
+        FORMAT_UNKNOWN = 0;
+        FORMAT_LAZ = 1;         // LAZ 格式点云
+        FORMAT_PCD = 2;         // PCD 格式点云
+        FORMAT_DRACO = 3;       // Draco 压缩点云或网格
+        FORMAT_GLB = 4;         // GLTF/GLB 模型
+        FORMAT_3DTILES = 5;     // 包含 tileset 结构的数据
+    }
+    PayloadFormat format = 5;
+    int32 point_count = 6;      // 如果是点云，包含点的数量估值
+}
+
+// 具体的物理数据块承载体 (Data Chunk)
+// 用于直接向两端发送二进制或者返回 URL 提供客户端直链下载
+message SpatialDataChunk {
+    SpatialMetadata metadata = 1;
+    
+    // 二选一：数据直接走流发送，还是给出可下载的 OSS 链接？
+    oneof data_option {
+        bytes payload = 2;       // 二进制内容直接附带
+        string storage_url = 3;  // 第三方对象存储临时下载地址
+    }
+}
+
+// ==========================================
+// 2. 前端上报服务 (Frontend -> Backend)
+// ==========================================
+service IngestionService {
+    // 持续上报前端刚进行局部建图出的点云帧/子图块
+    // 使用 stream 支持大量切片持续发送
+    rpc StreamLocalSubmap(stream SpatialDataChunk) returns (CommonResponse);
+}
+
+// ==========================================
+// 3. 桌面端展示与编辑服务 (Desktop -> Backend)
+// ==========================================
+service ViewerService {
+    // 给定空间和时间，下载相关的瓦片/切数据块信息列表 (不含大数据本体，含URL)
+    rpc QuerySpatialDataInfo(RegionQueryRequest) returns (stream SpatialDataChunk);
+    
+    // 【核心差分修图功能】：桌面段剔除某些点云后，仅覆盖对应的存储区块
+    rpc CommitDifferentialEdit(DifferentialEditRequest) returns (CommonResponse);
+    
+    // 触发后端：对某片区域按选定时间进行临时网格生成
+    rpc TriggerOnDemandMeshing(MeshingJobRequest) returns (MeshingJobResponse);
+    
+    // 查询触发网格生成的后台任务状态
+    rpc GetJobStatus(JobQueryRequest) returns (MeshingJobResponse);
+}
+
+// ----- 请求与应答消息定义 -----
+message CommonResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+message RegionQueryRequest {
+    BoundingBox area = 1;
+    int64 time_start = 2;
+    int64 time_end = 3;
+    
+    // 需要查询对象类型：0-点云块，1-生成的网格模型，2-所有
+    enum QueryType {
+        TYPE_POINTCLOUD = 0;
+        TYPE_MESH = 1;
+        TYPE_ALL = 2;
+    }
+    QueryType q_type = 4;
+}
+
+message DifferentialEditRequest {
+    // 用户指定要修改哪一块原始 Chunk (必须对应系统现存唯一的 ID)
+    string target_chunk_id = 1;
+    
+    // 客户端剥离了脏点之后的全量优质二进制数据（新的一份压缩包）
+    // 后端收到后将更新该 Chunk 指南并在 PostGIS 里标记一条新版本记录
+    bytes clean_payload = 2;   
+    SpatialMetadata.PayloadFormat format = 3;
+}
+
+message MeshingJobRequest {
+    BoundingBox target_area = 1;
+    int64 filter_start_time = 2; // 只提取得在这段时间内的点云做建图
+    int64 filter_end_time = 3;
+    float resolution_hint = 4;   // 期望分辨率设置参数
+}
+
+message JobQueryRequest {
+    string job_id = 1;
+}
+
+message MeshingJobResponse {
+    string job_id = 1;
+    
+    enum Status {
+        PENDING = 0;
+        RUNNING = 1;
+        COMPLETED = 2;
+        FAILED = 3;
+    }
+    Status status = 2;
+    string message = 3;         // 异常信息或其他补充说明
+    string result_url = 4;      // COMPLETED 后得到的 3D Tiles 树根节点 URL
+}

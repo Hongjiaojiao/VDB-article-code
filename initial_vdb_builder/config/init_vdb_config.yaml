@@ -1,0 +1,121 @@
+# 初始 VDB 构建配置文件
+#
+# 常用修改位置：
+# 1. 修改输入点云：input.pointcloud_path
+# 2. 修改输出根目录：output.root_dir
+# 3. 是否分块：output.storage_mode，取值 tiled 或 single
+# 4. 修改体素大小：vdb.voxel_size，单位为米
+# 5. 修改分块尺寸：tiling.tile_size_x_meter / tile_size_y_meter，单位为米
+#
+# 运行示例：
+#   ./scripts/build_initial_map.sh initial_vdb_builder/config/init_vdb_config.yaml
+
+map:
+  # 地图 ID。会作为输出目录的一部分：
+  #   output.root_dir/map_id/versions/version_id/
+  map_id: mine_area_001
+
+  # 初始版本 ID。建议每次生成新版本时改一个新的 version_id，
+  # 避免覆盖已有结果。
+  version_id: v000001_initial
+
+input:
+  # 输入点云文件路径。
+  # 支持 las/laz/ply/pcd，读取 x/y/z 与可选 RGB。
+  # 修改这里即可换成你的点云，例如：
+  #   pointcloud_path: /home/hx/data/mine_init.las
+  pointcloud_path: /home/hx/carla_bag/processed_maps/rock_pile_collapse_global_map_5cm_stream.ply
+
+  # 输入格式。
+  # auto 表示按文件后缀自动判断；也可以手动写 las、laz、ply、pcd。
+  format: auto
+
+output:
+  # 输出根目录。最终结果会写到：
+  #   root_dir/map_id/versions/version_id/
+  #
+  # 注意：请使用当前用户有写权限的目录。
+  # 如果写成 /data/vdb_database，但系统没有 /data 或当前用户无权限，会创建目录失败。
+  root_dir: /home/hx/vdb_database
+
+  # 存储模式：
+  #   tiled  : 按 XY 平面分块输出多个 tile_x_y.vdb，适合较大地图。
+  #   single : 不分块，只输出一个 map_init.vdb，适合小地图或快速验证。
+  #
+  # 若不需要分块，改为：
+  #   storage_mode: single
+  #
+  # single 模式下 tiling 字段可以保留，但不会使用。
+  storage_mode: tiled
+
+vdb:
+  # 体素大小，单位为米。
+  # 0.05 表示 5 cm。体素越小，地图越精细，但文件和内存消耗越大。
+  voxel_size: 0.05
+
+  # VDB grid 名称。后续 inspect_vdb 会按这个名字查找 PointDataGrid。
+  # 建议保持 points。
+  grid_name: points
+
+coordinate:
+  # 坐标模式固定为 openvdb_transform。
+  # origin_x/y/z 是 OpenVDB index=(0,0,0) 体素中心的世界坐标。
+  mode: openvdb_transform
+
+  # 世界点先使用该 Transform 转到索引空间，再归属最近整数体素中心：
+  #   index_f = (world - origin) / voxel_size
+  #   index_i = floor(index_f + 0.5)
+  #   stored_world = origin + index_i * voxel_size
+  #
+  # tiled 和 single 模式必须使用同一套 origin，不允许每个 tile 单独重设原点。
+  origin_x: 0.025
+  origin_y: 0.025
+  origin_z: 0.025
+
+attributes:
+  # time_begin 当前固定使用构建开始时刻的 Unix 时间戳。
+  # 同一次构建内所有写入点使用同一个 time_begin。
+  time_begin_mode: build_start_time
+
+  # 初始地图中所有点 time_end 写为正无穷，表示当前仍然有效。
+  time_end_mode: positive_infinity
+
+  # 输入含 RGB 时逐点读取；输入无 RGB 时使用以下默认值。
+  # 实际写入三个 uint8 属性：rgb_r/rgb_g/rgb_b。
+  rgb_default:
+    r: 255
+    g: 255
+    b: 255
+
+point_rule:
+  # VDB 点属性 P 固定写为 (0,0,0)。
+  # 点的位置由体素坐标表达，不再保存体素内部的小数偏移。
+  p_offset_x: 0.0
+  p_offset_y: 0.0
+  p_offset_z: 0.0
+
+  # 每个体素最多保留 1 个点。
+  # 多个点落入同一个体素时合并为一条记录，RGB 取逐通道平均。
+  max_points_per_voxel: 1
+  duplicate_policy: merge_to_one_voxel
+  duplicate_rgb_policy: channel_mean
+
+tiling:
+  # 仅当 output.storage_mode 为 tiled 时生效。
+  # 分块只按 XY 平面做二维分块，Z 方向不分块。
+  #
+  # 分块尺寸单位为米。例如：
+  #   voxel_size = 0.05
+  #   tile_size_x_meter = 100.0
+  # 则 X 方向每个 tile 包含 floor(100.0 / 0.05) = 2000 个体素。
+  #
+  # 例子：
+  #   100.0 x 100.0 适合较大地图的默认分块
+  #   20.0  x 20.0  会产生更多小 tile，适合超大点云降低单 tile 内存峰值
+  #   500.0 x 500.0 会产生更少的大 tile
+  #
+  # 当前点云范围约为 X=510m、Y=816m、点数约 1.73 亿。
+  # 100m 分块预计产生约 6 x 9 = 54 个 tile，
+  # 平均每个 tile 约 321 万点，是数量和单 tile 内存压力之间较均衡的设置。
+  tile_size_x_meter: 100.0
+  tile_size_y_meter: 100.0

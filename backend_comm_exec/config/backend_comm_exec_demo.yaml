@@ -1,0 +1,43 @@
+# Local single-vehicle accelerated replay configuration.
+# A received vehicle batch closes its logical 10-minute window immediately.
+# Do not use this profile for production or multi-vehicle collection.
+server:
+  worker_threads: 2
+
+mqtt:
+  host: 127.0.0.1
+  port: 1883
+  client_id: openpit-backend-demo
+  topic_prefix: openpit/v1
+  keepalive_seconds: 30
+  chunk_size_bytes: 524288
+
+database:
+  vdb_root_dir: /home/hx/vdb_database
+  task_root_dir: /home/hx/vdb_database/backend_comm_exec_demo
+
+core_tools:
+  build_executable: /home/hx/vscode_/openpit_system/build/initial_vdb_builder/build_initial_vdb
+  query_executable: /home/hx/vscode_/openpit_system/build/vdb_query/query_vdb_map
+  update_executable: /home/hx/vscode_/openpit_system/build/map_update/update_vdb_map
+
+vehicle:
+  allowed_frame_id: map
+
+query:
+  default_output_format: binary_ply
+  max_local_prior_radius_meter: 300.0
+
+update:
+  backup_before_overwrite: true
+  enable_attribute_compression: true
+
+update_window:
+  enabled: true
+  duration_seconds: 600
+  scheduler_interval_milliseconds: 100
+  accelerated_single_vehicle_demo_mode: true
+
+upload:
+  allowed_extensions: [ply, pcd, las, laz]
+  max_file_size_bytes: 268435456
